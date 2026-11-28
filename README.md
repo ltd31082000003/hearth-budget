@@ -1,6 +1,10 @@
 # HearthBudget — Household Financial Operating System
 
-An offline-first, zero-external-dependency household financial operating system built for the make.fun **Best Household Budget Site** competition.
+[![make.fun · best-household-budget-site-20261126-1457](https://make.fun/badge/best-household-budget-site-20261126-1457.svg)](https://make.fun/bounty/best-household-budget-site-20261126-1457?utm_source=github&utm_medium=readme&utm_campaign=best-household-budget-site-20261126-1457)
+[![rank](https://make.fun/badge/best-household-budget-site-20261126-1457/ltd31082000003/hearth-budget/rank.svg)](https://make.fun/bounty/best-household-budget-site-20261126-1457/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-household-budget-site-20261126-1457)
+[![reward](https://make.fun/badge/best-household-budget-site-20261126-1457/ltd31082000003/hearth-budget/reward.svg)](https://make.fun/bounty/best-household-budget-site-20261126-1457?utm_source=github&utm_medium=readme&utm_campaign=best-household-budget-site-20261126-1457)
+
+An offline-first, zero-external-dependency household financial operating system built for the make.fun [Make the best household budget site](https://make.fun/bounty/best-household-budget-site-20261126-1457) competition.
 
 ## Highlights & Features
 
@@ -18,4 +22,5 @@ An offline-first, zero-external-dependency household financial operating system 
 - Pure ES Modules (`app/main.js`, `app/views.js`, `app/charts.js`, `app/data.js`).
 - Pure CSS3 responsive design with custom dark palette.
 - Node.js 22+ entrypoint (`main.ts`) bundling the site dossier via vendored `vendor/makefun-frontend.ts`.
-- OSI License: Apache-2.0.
+- Competition URL: https://make.fun/bounty/best-household-budget-site-20261126-1457
+- OSI License: MIT.
