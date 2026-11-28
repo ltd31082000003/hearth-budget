@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HearthBudget — Household Financial Operating System</title>
+  <meta name="description" content="Offline-first household budget operating system with zero-based envelope budgeting, cashflow pace projection, bill tracking, and debt elimination engine.">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <!-- Global Navigation Header -->
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="#/overview" class="brand-wrap">
+        <span class="brand-logo">🪙</span>
+        <div class="brand-text">
+          <h1>HearthBudget</h1>
+          <span>Household OS &bull; Offline Mode</span>
+        </div>
+      </a>
+
+      <nav class="nav-links">
+        <a href="#/overview" class="nav-link active">Dashboard</a>
+        <a href="#/envelopes" class="nav-link">Envelopes</a>
+        <a href="#/bills" class="nav-link">Bills & Subs</a>
+        <a href="#/debt-savings" class="nav-link">Debt & Reserves</a>
+        <a href="#/transactions" class="nav-link">Ledger</a>
+      </nav>
+
+      <div class="header-right">
+        <button class="btn btn-primary btn-sm" onclick="window.app.openAddTxModal()">+ Quick Tx</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main View Mount -->
+  <main id="app">
+    <!-- Rendered dynamically by views.js based on hash -->
+  </main>
+
+  <!-- Global Modal Dialog -->
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modal-title">Action</h3>
+      </div>
+      <div class="modal-body" id="modal-body-content">
+        <!-- Injected dynamic form -->
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="modal-btn-cancel">Cancel</button>
+        <button class="btn btn-primary" id="modal-btn-confirm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Site Footer -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>HearthBudget &bull; 100% Client-Side &bull; No Remote Network Requests &bull; Secure Local Storage</div>
+      <div>Designed for Households &bull; Node 22 &bull; Version 1.0.0</div>
+    </div>
+  </footer>
+</body>
+</html>
