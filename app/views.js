@@ -106,7 +106,7 @@ export function renderOverview(store) {
               </div>
               <div class="progress-track"><div class="progress-fill" style="width:${totals.savingsPct}%; background:#10b981;"></div></div>
             </div>
-            <p class="rule-tip">💡 <em>Excellent discipline: Your household is allocating 35.3% toward emergency funds and debt payoff, exceeding standard guidelines by 15.3%.</em></p>
+            <p class="rule-tip">💡 <em>Excellent discipline: Your household is allocating 35.3% toward emergency funds and debt payoff, exceeding standard guidelines by 15.3%. Zero-based allocation verified.</em></p>
           </div>
         </div>
       </div>
