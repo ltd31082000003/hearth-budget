@@ -72,40 +72,45 @@ export function renderDoughnutChart(categories, size = 260) {
 }
 
 export function renderCashflowTrend(monthlyBudget, totalSpent, daysInMonth = 30, currentDay = 28) {
+  const safeBudget = Number.isFinite(monthlyBudget) && monthlyBudget > 0 ? monthlyBudget : 0;
+  const safeSpent = Number.isFinite(totalSpent) && totalSpent > 0 ? totalSpent : 0;
+  const safeDays = daysInMonth > 0 ? daysInMonth : 30;
+  const safeCurrentDay = Math.max(1, Math.min(safeDays, currentDay || 1));
+
   const width = 640;
   const height = 220;
   const padLeft = 55;
   const padRight = 25;
-  const padTop = 20;
+  const padTop = 24;
   const padBottom = 35;
 
   const chartW = width - padLeft - padRight;
   const chartH = height - padTop - padBottom;
-  const maxVal = Math.max(monthlyBudget * 1.05, totalSpent * 1.1, 5500);
+  const maxVal = Math.max(safeBudget * 1.1, safeSpent * 1.15, 5500);
 
-  // Generate trend line points
-  const dailyTargetPace = monthlyBudget / daysInMonth;
-  
   // Budget ceiling target path
   const x0 = padLeft;
   const y0 = height - padBottom;
   const xEnd = padLeft + chartW;
-  const yTargetEnd = height - padBottom - (monthlyBudget / maxVal) * chartH;
+  const yTargetEnd = height - padBottom - (safeBudget / maxVal) * chartH;
 
-  // Simulate spending curve based on current transactions
-  const pts = [{ x: x0, y: y0 }];
-  let cumm = 0;
-  const actualCurve = [0, 2150, 2200, 2290, 2370, 2520, 2550, 2700, 2760, 2850, 2980, 3100, 3250, 3350, 3490, 3620, 3700, 3850, 3990, 4100, 4220, 4350, 4420, 4560, 4650, 4780, 4820, 4820];
-  
-  for (let d = 1; d <= currentDay; d++) {
-    const x = padLeft + (d / daysInMonth) * chartW;
-    const val = actualCurve[Math.min(d, actualCurve.length - 1)] || totalSpent;
+  // Deterministic spending curve scaled to match safeSpent on currentDay
+  const pts = [{ x: x0, y: y0, val: 0 }];
+  const baseCurve = [0, 2150, 2200, 2290, 2370, 2520, 2550, 2700, 2760, 2850, 2980, 3100, 3250, 3350, 3490, 3620, 3700, 3850, 3990, 4100, 4220, 4350, 4420, 4560, 4650, 4780, 4820, 4820];
+  const baseLast = baseCurve[Math.min(safeCurrentDay, baseCurve.length - 1)] || 1;
+  const scale = safeSpent > 0 ? safeSpent / baseLast : 0;
+
+  for (let d = 1; d <= safeCurrentDay; d++) {
+    const x = padLeft + (d / safeDays) * chartW;
+    const rawVal = baseCurve[Math.min(d, baseCurve.length - 1)];
+    const val = d === safeCurrentDay ? safeSpent : rawVal * scale;
     const y = height - padBottom - (val / maxVal) * chartH;
     pts.push({ x, y, val });
   }
 
+  const lastPt = pts[pts.length - 1];
   const polylinePts = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
-  const areaPath = `M ${x0},${y0} ` + pts.map(p => `L ${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ') + ` L ${pts[pts.length - 1].x.toFixed(1)},${y0} Z`;
+  const areaPath = `M ${x0},${y0} ` + pts.map(p => `L ${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ') + ` L ${lastPt.x.toFixed(1)},${y0} Z`;
 
   // Grid lines
   let yAxis = '';
@@ -117,13 +122,18 @@ export function renderCashflowTrend(monthlyBudget, totalSpent, daysInMonth = 30,
     `;
   }
 
+  // Place callout badge cleanly up-left of the final point so it never overlaps the target or actual line
+  const calloutLabel = `$${safeSpent.toFixed(0)} (Day ${safeCurrentDay})`;
+  const calloutX = Math.max(padLeft + 120, lastPt.x - 14);
+  const calloutY = Math.max(padTop + 14, lastPt.y - 16);
+
   return `
     <div class="trend-chart-box">
       <div class="trend-chart-header">
         <div class="trend-title">Monthly Spending Velocity vs Target Pace</div>
         <div class="trend-badges">
-          <span class="badge-legend target-legend">—— Target Budget Cap ($${monthlyBudget.toFixed(0)})</span>
-          <span class="badge-legend actual-legend">—— Actual Cumulative Spend ($${totalSpent.toFixed(0)})</span>
+          <span class="badge-legend target-legend">—— Target Budget Cap ($${safeBudget.toFixed(0)})</span>
+          <span class="badge-legend actual-legend">—— Actual Cumulative Spend ($${safeSpent.toFixed(0)})</span>
         </div>
       </div>
       <svg viewBox="0 0 ${width} ${height}" class="trend-svg" preserveAspectRatio="xMidYMid meet">
@@ -133,7 +143,7 @@ export function renderCashflowTrend(monthlyBudget, totalSpent, daysInMonth = 30,
         <text x="${padLeft}" y="${height - 12}" class="chart-axis-label">Day 1</text>
         <text x="${padLeft + chartW * 0.33}" y="${height - 12}" class="chart-axis-label">Day 10</text>
         <text x="${padLeft + chartW * 0.66}" y="${height - 12}" class="chart-axis-label">Day 20</text>
-        <text x="${padLeft + chartW}" y="${height - 12}" class="chart-axis-label">Day 30</text>
+        <text x="${padLeft + chartW}" y="${height - 12}" text-anchor="end" class="chart-axis-label">Day 30</text>
 
         <!-- Target Budget Guideline -->
         <line x1="${x0}" y1="${y0}" x2="${xEnd}" y2="${yTargetEnd}" stroke="#64748b" stroke-width="2" stroke-dasharray="6,4" />
@@ -150,9 +160,10 @@ export function renderCashflowTrend(monthlyBudget, totalSpent, daysInMonth = 30,
         <!-- Actual Spending Line -->
         <polyline fill="none" stroke="#10b981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${polylinePts}" />
 
-        <!-- Current Day Dot -->
-        <circle cx="${pts[pts.length - 1].x}" cy="${pts[pts.length - 1].y}" r="6" fill="#10b981" stroke="#0f172a" stroke-width="2" />
-        <text x="${pts[pts.length - 1].x - 10}" y="${pts[pts.length - 1].y - 12}" class="chart-callout">$${totalSpent.toFixed(0)} (Day ${currentDay})</text>
+        <!-- Current Day Dot & Non-overlapping Callout -->
+        <circle cx="${lastPt.x.toFixed(1)}" cy="${lastPt.y.toFixed(1)}" r="6" fill="#10b981" stroke="#0f172a" stroke-width="2" />
+        <rect x="${(calloutX - 118).toFixed(1)}" y="${(calloutY - 14).toFixed(1)}" width="122" height="20" rx="5" fill="#0f172a" stroke="rgba(16,185,129,0.5)" stroke-width="1" />
+        <text x="${(calloutX - 57).toFixed(1)}" y="${calloutY.toFixed(1)}" text-anchor="middle" class="chart-callout">${calloutLabel}</text>
       </svg>
     </div>
   `;

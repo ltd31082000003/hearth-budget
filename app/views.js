@@ -7,7 +7,13 @@ export function renderOverview(store) {
 
   // Find urgent alerts
   const pendingBills = data.bills.filter(b => !b.paid);
-  const overspentEnvelopes = data.envelopes.filter(e => (e.spent / e.allocated) >= 0.9);
+  const overspentEnvelopes = data.envelopes.filter(e => e.allocated > 0 ? (e.spent / e.allocated) >= 0.9 : e.spent > 0);
+  const spentRatio = totals.allocated > 0 ? totals.spent / totals.allocated : 0;
+  const spentPctBar = Math.max(0, Math.min(100, spentRatio * 100));
+  const needsPctBar = Math.max(0, Math.min(100, totals.needsPct));
+  const wantsPctBar = Math.max(0, Math.min(100, totals.wantsPct));
+  const savingsPctBar = Math.max(0, Math.min(100, totals.savingsPct));
+  const surplusDelta = Math.max(0, totals.savingsPct - 20);
 
   return `
     <div class="view-container">
@@ -41,9 +47,9 @@ export function renderOverview(store) {
           </div>
           <div class="kpi-value">$${totals.spent.toLocaleString('en-US', { minimumFractionDigits: 2 })}</div>
           <div class="kpi-progress">
-            <div class="kpi-bar" style="width:${Math.min(100, (totals.spent / totals.allocated) * 100)}%; background:${(totals.spent/totals.allocated) > 0.9 ? 'var(--accent-rose)' : 'var(--accent-emerald)'}"></div>
+            <div class="kpi-bar" style="width:${spentPctBar}%; background:${spentRatio > 0.9 ? 'var(--accent-rose)' : 'var(--accent-emerald)'}"></div>
           </div>
-          <div class="kpi-sub">$${(totals.allocated - totals.spent).toFixed(2)} remaining of $${totals.allocated.toFixed(0)} cap</div>
+          <div class="kpi-sub">$${Math.max(0, totals.allocated - totals.spent).toFixed(2)} remaining of $${totals.allocated.toFixed(0)} cap</div>
         </div>
 
         <div class="kpi-card">
@@ -51,7 +57,7 @@ export function renderOverview(store) {
             <span class="kpi-label">PROJECTED NET SURPLUS</span>
             <span class="kpi-icon">📈</span>
           </div>
-          <div class="kpi-value text-emerald">$${totals.netSavings.toLocaleString('en-US', { minimumFractionDigits: 2 })}</div>
+          <div class="kpi-value ${totals.netSavings < 0 ? 'text-rose' : 'text-emerald'}">${totals.netSavings < 0 ? '-' : ''}$${Math.abs(totals.netSavings).toLocaleString('en-US', { minimumFractionDigits: 2 })}</div>
           <div class="kpi-sub">Savings Rate: <strong class="badge badge-success">${totals.savingsRate.toFixed(1)}%</strong></div>
         </div>
 
@@ -88,7 +94,7 @@ export function renderOverview(store) {
                 <span>Needs (Target &le; 50%)</span>
                 <strong>${totals.needsPct.toFixed(1)}% ($${totals.needsSpend.toFixed(0)})</strong>
               </div>
-              <div class="progress-track"><div class="progress-fill" style="width:${totals.needsPct}%; background:#3b82f6;"></div></div>
+              <div class="progress-track"><div class="progress-fill" style="width:${needsPctBar}%; background:#3b82f6;"></div></div>
             </div>
 
             <div class="rule-item">
@@ -96,17 +102,17 @@ export function renderOverview(store) {
                 <span>Wants (Target &le; 30%)</span>
                 <strong>${totals.wantsPct.toFixed(1)}% ($${totals.wantsSpend.toFixed(0)})</strong>
               </div>
-              <div class="progress-track"><div class="progress-fill" style="width:${totals.wantsPct}%; background:#f59e0b;"></div></div>
+              <div class="progress-track"><div class="progress-fill" style="width:${wantsPctBar}%; background:#f59e0b;"></div></div>
             </div>
 
             <div class="rule-item">
               <div class="rule-info">
                 <span>Savings & Debt Surplus (Target &ge; 20%)</span>
-                <strong>${totals.savingsPct.toFixed(1)}% ($${totals.netSavings.toFixed(0)})</strong>
+                <strong>${totals.savingsPct.toFixed(1)}% ($${Math.max(0, totals.netSavings).toFixed(0)})</strong>
               </div>
-              <div class="progress-track"><div class="progress-fill" style="width:${totals.savingsPct}%; background:#10b981;"></div></div>
+              <div class="progress-track"><div class="progress-fill" style="width:${savingsPctBar}%; background:#10b981;"></div></div>
             </div>
-            <p class="rule-tip">💡 <em>Excellent discipline: Your household is allocating 35.3% toward emergency funds and debt payoff, exceeding standard guidelines by 15.3%. Zero-based allocation verified.</em></p>
+            <p class="rule-tip">💡 <em>Excellent discipline: Your household is allocating ${totals.savingsPct.toFixed(1)}% toward emergency funds and debt payoff, exceeding standard guidelines by ${surplusDelta.toFixed(1)}%. Zero-based allocation verified.</em></p>
           </div>
         </div>
       </div>
@@ -131,16 +137,19 @@ export function renderOverview(store) {
                 </div>
               `).join('')}
 
-              ${overspentEnvelopes.map(e => `
+              ${overspentEnvelopes.map(e => {
+                const envPct = e.allocated > 0 ? Math.round((e.spent / e.allocated) * 100) : 100;
+                return `
                 <div class="alert-item alert-danger">
                   <div class="alert-icon">⚠️</div>
                   <div class="alert-text">
                     <strong>Category Warning: ${e.name}</strong>
-                    <span>Spent $${e.spent.toFixed(2)} of $${e.allocated.toFixed(2)} (${Math.round((e.spent/e.allocated)*100)}%)</span>
+                    <span>Spent $${e.spent.toFixed(2)} of $${e.allocated.toFixed(2)} (${envPct}%)</span>
                   </div>
                   <a href="#/envelopes" class="btn btn-sm btn-outline">Adjust Cap</a>
                 </div>
-              `).join('')}
+              `;
+              }).join('')}
             </div>
           </div>
         </div>
@@ -211,7 +220,7 @@ export function renderEnvelopes(store) {
         <!-- Right: Envelopes Grid -->
         <div class="envelopes-grid">
           ${data.envelopes.map(env => {
-            const pct = Math.min(100, Math.round((env.spent / env.allocated) * 100));
+            const pct = env.allocated > 0 ? Math.max(0, Math.min(100, Math.round((env.spent / env.allocated) * 100))) : (env.spent > 0 ? 100 : 0);
             const remaining = env.allocated - env.spent;
             const isOver = remaining < 0;
             const isWarn = pct >= 90 && !isOver;
@@ -301,21 +310,21 @@ export function renderBills(store) {
               <tbody>
                 ${sortedBills.map(b => `
                   <tr class="${b.paid ? 'row-paid' : 'row-pending'}">
-                    <td>
+                    <td class="bill-cell-status" data-label="Status">
                       <span class="badge ${b.paid ? 'badge-success' : 'badge-warning'}">
                         ${b.paid ? '✓ PAID' : '⏳ PENDING'}
                       </span>
                     </td>
-                    <td><strong class="bill-date">${b.dueDate}</strong></td>
-                    <td><strong>${b.name}</strong></td>
-                    <td><span class="badge badge-category">${b.category}</span></td>
-                    <td>
+                    <td class="bill-cell-due" data-label="Due Date"><strong class="bill-date">${b.dueDate}</strong></td>
+                    <td class="bill-cell-name" data-label="Obligation"><strong>${b.name}</strong></td>
+                    <td class="bill-cell-category" data-label="Category"><span class="badge badge-category">${b.category}</span></td>
+                    <td class="bill-cell-type" data-label="Payment">
                       <span class="autopay-pill ${b.autopay ? 'autopay-on' : 'autopay-off'}">
                         ${b.autopay ? '🔄 Auto-debit' : '✋ Manual Check'}
                       </span>
                     </td>
-                    <td class="text-right"><strong>$${b.amount.toFixed(2)}</strong></td>
-                    <td class="text-center">
+                    <td class="bill-cell-amount text-right" data-label="Amount"><strong>$${b.amount.toFixed(2)}</strong></td>
+                    <td class="bill-cell-action text-center" data-label="Action">
                       <button class="btn btn-sm ${b.paid ? 'btn-ghost' : 'btn-primary'}" onclick="window.app.toggleBill('${b.id}')">
                         ${b.paid ? 'Mark Unpaid' : 'Mark as Paid'}
                       </button>
@@ -379,7 +388,8 @@ export function renderDebtSavings(store) {
           </div>
           <div class="card-body savings-list">
             ${data.savingsGoals.map(g => {
-              const pct = Math.min(100, Math.round((g.current / g.target) * 100));
+              const pct = g.target > 0 ? Math.max(0, Math.min(100, Math.round((g.current / g.target) * 100))) : 0;
+              const remainingToGoal = Math.max(0, g.target - g.current);
               return `
                 <div class="savings-goal-card">
                   <div class="goal-top flex-between">
@@ -401,7 +411,7 @@ export function renderDebtSavings(store) {
                   </div>
 
                   <div class="goal-bottom flex-between">
-                    <span class="text-sm text-muted">$${(g.target - g.current).toLocaleString('en-US')} left to goal</span>
+                    <span class="text-sm text-muted">$${remainingToGoal.toLocaleString('en-US')} left to goal</span>
                     <button class="btn btn-xs btn-outline" onclick="window.app.promptDeposit('${g.id}', '${g.name}')">+ Deposit Funds</button>
                   </div>
                 </div>
@@ -450,7 +460,7 @@ export function renderDebtSavings(store) {
               `).join('')}
             </div>
             <div class="payoff-callout">
-              🎉 <em>With your $2,630/mo surplus, you are scheduled to be 100% consumer-debt free by <strong>August 2027</strong>!</em>
+              🎉 <em>With your $${Math.max(0, totals.netSavings).toLocaleString('en-US', { maximumFractionDigits: 0 })}/mo surplus, you are scheduled to be 100% consumer-debt free by <strong>August 2027</strong>!</em>
             </div>
           </div>
         </div>

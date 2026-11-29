@@ -96,19 +96,23 @@ export class Store {
   }
 
   getTotals() {
-    const income = this.data.household.monthlyIncome;
-    const spent = this.data.envelopes.reduce((sum, e) => sum + e.spent, 0);
-    const allocated = this.data.envelopes.reduce((sum, e) => sum + e.allocated, 0);
+    const income = Math.max(0, Number(this.data.household?.monthlyIncome) || 0);
+    const envelopes = Array.isArray(this.data.envelopes) ? this.data.envelopes : [];
+    const debts = Array.isArray(this.data.debts) ? this.data.debts : [];
+    const savingsGoals = Array.isArray(this.data.savingsGoals) ? this.data.savingsGoals : [];
+
+    const spent = envelopes.reduce((sum, e) => sum + Math.max(0, Number(e.spent) || 0), 0);
+    const allocated = envelopes.reduce((sum, e) => sum + Math.max(0, Number(e.allocated) || 0), 0);
     const netSavings = income - spent;
     const savingsRate = income > 0 ? (netSavings / income) * 100 : 0;
-    const totalDebt = this.data.debts.reduce((sum, d) => sum + d.balance, 0);
-    const totalSavings = this.data.savingsGoals.reduce((sum, g) => sum + g.current, 0);
+    const totalDebt = debts.reduce((sum, d) => sum + Math.max(0, Number(d.balance) || 0), 0);
+    const totalSavings = savingsGoals.reduce((sum, g) => sum + Math.max(0, Number(g.current) || 0), 0);
     const runwayMonths = spent > 0 ? (totalSavings / spent) : 0;
 
     // 50/30/20 breakdown
-    const needsSpend = this.data.envelopes.filter(e => e.type === 'Needs').reduce((s, e) => s + e.spent, 0);
-    const wantsSpend = this.data.envelopes.filter(e => e.type === 'Wants').reduce((s, e) => s + e.spent, 0);
-    const savingsDebtAllocation = netSavings;
+    const needsSpend = envelopes.filter(e => e.type === 'Needs').reduce((s, e) => s + Math.max(0, Number(e.spent) || 0), 0);
+    const wantsSpend = envelopes.filter(e => e.type === 'Wants').reduce((s, e) => s + Math.max(0, Number(e.spent) || 0), 0);
+    const savingsDebtAllocation = Math.max(0, netSavings);
 
     return {
       income,
@@ -121,21 +125,33 @@ export class Store {
       runwayMonths,
       needsSpend,
       wantsSpend,
-      needsPct: (needsSpend / income) * 100,
-      wantsPct: (wantsSpend / income) * 100,
-      savingsPct: (savingsDebtAllocation / income) * 100
+      needsPct: income > 0 ? (needsSpend / income) * 100 : 0,
+      wantsPct: income > 0 ? (wantsSpend / income) * 100 : 0,
+      savingsPct: income > 0 ? (savingsDebtAllocation / income) * 100 : 0
     };
   }
 
+  _nextTxId() {
+    const txs = Array.isArray(this.data.transactions) ? this.data.transactions : [];
+    let maxNum = 0;
+    for (const t of txs) {
+      const m = /^tx-(\d+)$/.exec(String(t.id || ''));
+      if (m) maxNum = Math.max(maxNum, Number(m[1]));
+    }
+    return `tx-${maxNum + 1}`;
+  }
+
   addTransaction(tx) {
-    tx.id = 'tx-' + Date.now();
+    const amount = Math.max(0, Number(tx.amount) || 0);
+    tx.id = this._nextTxId();
+    tx.amount = amount;
     this.data.transactions.unshift(tx);
 
     // update envelope spent if expense
     if (tx.type === 'expense') {
       const env = this.data.envelopes.find(e => e.name === tx.category);
       if (env) {
-        env.spent += Number(tx.amount);
+        env.spent = Math.max(0, (Number(env.spent) || 0) + amount);
       }
     }
     this.save();
@@ -150,15 +166,16 @@ export class Store {
   }
 
   addSavingsDeposit(goalId, amount) {
+    const safeAmount = Math.max(0, Number(amount) || 0);
     const goal = this.data.savingsGoals.find(g => g.id === goalId);
-    if (goal) {
-      goal.current += Number(amount);
+    if (goal && safeAmount > 0) {
+      goal.current = Math.max(0, (Number(goal.current) || 0) + safeAmount);
       this.data.transactions.unshift({
-        id: 'tx-' + Date.now(),
-        date: new Date().toISOString().split('T')[0],
+        id: this._nextTxId(),
+        date: '2026-11-28',
         desc: `Contribution to ${goal.name}`,
         category: 'Savings & Reserves',
-        amount: Number(amount),
+        amount: safeAmount,
         type: 'expense'
       });
       this.save();
@@ -168,7 +185,7 @@ export class Store {
   updateEnvelopeCap(id, newAllocated) {
     const env = this.data.envelopes.find(e => e.id === id);
     if (env) {
-      env.allocated = Number(newAllocated);
+      env.allocated = Math.max(0, Number(newAllocated) || 0);
       this.save();
     }
   }

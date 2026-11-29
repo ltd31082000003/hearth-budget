@@ -75,7 +75,7 @@ class App {
       <form id="add-tx-form" onsubmit="event.preventDefault(); window.app.submitAddTx();">
         <div class="form-group">
           <label>Date</label>
-          <input type="date" id="tx-date" class="form-control" required value="${new Date().toISOString().split('T')[0]}" />
+          <input type="date" id="tx-date" class="form-control" required value="2026-11-28" />
         </div>
         <div class="form-group">
           <label>Description / Payee</label>
@@ -213,7 +213,7 @@ class App {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `hearth_budget_ledger_${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute('download', 'hearth_budget_ledger_2026-11-28.csv');
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
